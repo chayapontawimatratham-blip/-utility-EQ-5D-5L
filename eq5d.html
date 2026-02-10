@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EQ-5L-5D Thai Utility Calculator</title>
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 450px; }
+        h2 { color: #1a73e8; text-align: center; margin-bottom: 25px; }
+        .input-box { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #444; }
+        input { width: 100%; padding: 12px; font-size: 18px; border: 2px solid #ddd; border-radius: 8px; text-align: center; box-sizing: border-box; }
+        button { width: 100%; background-color: #1a73e8; color: white; padding: 14px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        button:hover { background-color: #1557b0; }
+        .result-container { margin-top: 25px; padding: 20px; border-radius: 8px; background-color: #e8f0fe; display: none; text-align: center; }
+        .utility-score { font-size: 32px; font-weight: bold; color: #d93025; }
+        .details { font-size: 14px; color: #666; margin-top: 10px; line-height: 1.6; }
+        .error { color: #d93025; font-size: 14px; display: none; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>คำนวณ EQ-5L-5D (Thai)</h2>
+    
+    <div class="input-box">
+        <label>ระบุรหัสคำตอบ 5 หลัก (เช่น 12245)</label>
+        <input type="text" id="ansCode" placeholder="ใส่ตัวเลข 1-5 จำนวน 5 ตัว" maxlength="5">
+        <div id="errorMsg" class="error">กรุณาใส่ตัวเลข 1-5 ให้ครบ 5 หลัก</div>
+    </div>
+
+    <button onclick="calculateUtility()">คำนวณค่า Utility Score</button>
+
+    <div id="resultContainer" class="result-container">
+        <div>ค่า Utility Score ที่คำนวณได้:</div>
+        <div id="scoreDisplay" class="utility-score">0.000</div>
+        <div id="detailDisplay" class="details"></div>
+    </div>
+</div>
+
+<script>
+    // 1. ตารางค่าน้ำหนัก (เปรียบเสมือน Reference Table ใน Excel)
+    // ลำดับ: [ระดับ1, ระดับ2, ระดับ3, ระดับ4, ระดับ5]
+    const weights = {
+        mo: [0, 0.056, 0.114, 0.231, 0.307], // การเคลื่อนไหว
+        sc: [0, 0.033, 0.108, 0.225, 0.254], // การดูแลตัวเอง
+        ua: [0, 0.043, 0.075, 0.165, 0.207], // กิจกรรมที่ทำเป็นปกติ
+        pd: [0, 0.040, 0.068, 0.233, 0.266], // ความเจ็บปวด
+        ad: [0, 0.032, 0.097, 0.202, 0.249]  // ความวิตกกังวล
+    };
+
+    function calculateUtility() {
+        const code = document.getElementById('ansCode').value;
+        const errorMsg = document.getElementById('errorMsg');
+        const resultContainer = document.getElementById('resultContainer');
+
+        // ตรวจสอบข้อมูลนำเข้า (Validation)
+        if (!/^[1-5]{5}$/.test(code)) {
+            errorMsg.style.display = 'block';
+            resultContainer.style.display = 'none';
+            return;
+        }
+        errorMsg.style.display = 'none';
+
+        // 2. แยกตัวเลขแต่ละหลัก (เหมือนฟังก์ชัน MID ใน Excel)
+        const d1 = parseInt(code[0]); // หลักที่ 1 (MO)
+        const d2 = parseInt(code[1]); // หลักที่ 2 (SC)
+        const d3 = parseInt(code[2]); // หลักที่ 3 (UA)
+        const d4 = parseInt(code[3]); // หลักที่ 4 (PD)
+        const d5 = parseInt(code[4]); // หลักที่ 5 (AD)
+
+        // 3. ไปหยิบค่าจากตาราง (เหมือน VLOOKUP)
+        // หมายเหตุ: ใน JS index เริ่มที่ 0 เราจึงต้อง -1 จากระดับที่กรอกมา
+        const v1 = weights.mo[d1-1];
+        const v2 = weights.sc[d2-1];
+        const v3 = weights.ua[d3-1];
+        const v4 = weights.pd[d4-1];
+        const v5 = weights.ad[d5-1];
+
+        // 4. คำนวณหาผลลัพธ์ (Utility = 1 - ผลรวมของค่าที่หยิบมา)
+        const totalDisutility = v1 + v2 + v3 + v4 + v5;
+        const utilityScore = 1 - totalDisutility;
+
+        // แสดงผล
+        document.getElementById('scoreDisplay').innerText = utilityScore.toFixed(3);
+        document.getElementById('detailDisplay').innerHTML = `
+            หักคะแนน: MO(${v1}), SC(${v2}), UA(${v3}), PD(${v4}), AD(${v5})
+        `;
+        resultContainer.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
